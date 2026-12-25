@@ -1,0 +1,6 @@
+{
+  "name": "ARLYSON VOICE AI",
+  "description": "Donnez une voix humaine à vos textes. Synthèse vocale réaliste, gratuite et naturelle en français, anglais et plusieurs langues.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

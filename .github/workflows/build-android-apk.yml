@@ -1,0 +1,72 @@
+name: Compiler Android APK - ARLYSON VOICE AI
+
+on:
+  workflow_dispatch:
+    inputs:
+      api_base_url:
+        description: "URL HTTPS de votre serveur ARLYSON VOICE AI déployé (ex: https://votre-app.run.app)"
+        required: false
+        default: ""
+  push:
+    branches: [ main ]
+    paths:
+      - "src/**"
+      - "public/**"
+      - "android/**"
+      - "capacitor.config.json"
+      - "package.json"
+
+jobs:
+  build-android-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Récupérer le code source
+        uses: actions/checkout@v4
+
+      - name: Configurer Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+
+      - name: Configurer Java 21 (requis pour Gradle / Android)
+        uses: actions/setup-java@v4
+        with:
+          distribution: "temurin"
+          java-version: "21"
+
+      - name: Installer les dépendances npm
+        run: npm ci
+
+      - name: Compiler l'interface web (dist/)
+        env:
+          VITE_API_BASE_URL: ${{ github.event.inputs.api_base_url || vars.VITE_API_BASE_URL || '' }}
+        run: npm run build
+
+      - name: Synchroniser le projet Android Capacitor
+        run: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+
+      - name: Générer le fichier APK Android
+        working-directory: android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Calculer l'empreinte SHA-256 du fichier APK
+        run: |
+          APK_PATH="android/app/build/outputs/apk/debug/app-debug.apk"
+          sha256sum "$APK_PATH" > arlyson-voice-ai.apk.sha256
+          cat arlyson-voice-ai.apk.sha256
+
+      - name: Publier l'APK téléchargeable en artefact GitHub
+        uses: actions/upload-artifact@v4
+        with:
+          name: arlyson-voice-ai-android-apk
+          path: |
+            android/app/build/outputs/apk/debug/app-debug.apk
+            arlyson-voice-ai.apk.sha256
+          retention-days: 90
